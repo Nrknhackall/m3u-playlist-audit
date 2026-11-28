@@ -1,0 +1,11 @@
+# M3U Playlist Audit
+
+Inspect M3U/M3U8 header, `EXTINF` duration/title metadata, entry lines, and dangling metadata. With `--check-paths`, relative local entries are checked against the playlist's directory; URLs are not fetched. No media is opened or played.
+
+```powershell
+python m3u_playlist_audit.py list.m3u8 --check-paths
+```
+
+Exit status is 0 with no issues, 1 when structural/path issues are found, and 2 for input errors. Requires Python 3.10+.
+
+Run tests with `python -m unittest discover -s tests -v`.

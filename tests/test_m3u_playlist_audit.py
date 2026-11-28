@@ -1,0 +1,27 @@
+import tempfile
+import unittest
+from pathlib import Path
+from m3u_playlist_audit import parse
+
+class PlaylistTests(unittest.TestCase):
+    def test_extinf_entry(self):
+        result = parse("#EXTM3U\n#EXTINF:12.5,Artist - Title\nsong.mp3")
+        item = result["entries"][0]
+        self.assertEqual((item["durationSeconds"], item["title"], item["path"]), (12.5, "Artist - Title", "song.mp3"))
+    def test_entry_without_extinf(self):
+        self.assertFalse(parse("#EXTM3U\nsong.mp3")["entries"][0]["hasExtinf"])
+    def test_missing_header_and_dangling_extinf(self):
+        result = parse("#EXTINF:4,Title")
+        self.assertEqual([item["kind"] for item in result["issues"]], ["missing-header", "extinf-without-entry"])
+    def test_check_local_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ok.mp3").write_text("fixture")
+            result = parse("#EXTM3U\nok.mp3\nmissing.mp3", root / "list.m3u", True)
+            self.assertTrue(result["entries"][0]["exists"])
+            self.assertEqual(result["issues"][0]["kind"], "missing-path")
+    def test_remote_url_not_checked_as_file(self):
+        result = parse("#EXTM3U\nhttps://example.test/song", Path("list.m3u"), True)
+        self.assertEqual(result["issueCount"], 0)
+
+if __name__ == "__main__": unittest.main()
