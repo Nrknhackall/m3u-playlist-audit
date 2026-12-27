@@ -13,6 +13,10 @@ class PlaylistTests(unittest.TestCase):
     def test_missing_header_and_dangling_extinf(self):
         result = parse("#EXTINF:4,Title")
         self.assertEqual([item["kind"] for item in result["issues"]], ["missing-header", "extinf-without-entry"])
+    def test_consecutive_extinf_reports_discarded_metadata(self):
+        result = parse("#EXTM3U\n#EXTINF:12,First\n#EXTINF:8,Second\nsong.mp3")
+        self.assertEqual(result["entries"][0]["title"], "Second")
+        self.assertEqual(result["issues"], [{"kind": "extinf-without-entry", "line": 2}])
     def test_check_local_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
