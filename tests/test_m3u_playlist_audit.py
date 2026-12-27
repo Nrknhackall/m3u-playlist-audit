@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import json
 from pathlib import Path
 from m3u_playlist_audit import parse
 
@@ -8,6 +9,11 @@ class PlaylistTests(unittest.TestCase):
         result = parse("#EXTM3U\n#EXTINF:12.5,Artist - Title\nsong.mp3")
         item = result["entries"][0]
         self.assertEqual((item["durationSeconds"], item["title"], item["path"]), (12.5, "Artist - Title", "song.mp3"))
+    def test_nonfinite_extinf_durations_are_reported_and_json_safe(self):
+        result = parse("#EXTM3U\n#EXTINF:NaN,Unknown\na.mp3\n#EXTINF:Infinity,Unknown\nb.mp3")
+        self.assertEqual([item["durationSeconds"] for item in result["entries"]], [None, None])
+        self.assertEqual([issue["kind"] for issue in result["issues"]], ["invalid-extinf-duration", "invalid-extinf-duration"])
+        json.dumps(result, allow_nan=False)
     def test_entry_without_extinf(self):
         self.assertFalse(parse("#EXTM3U\nsong.mp3")["entries"][0]["hasExtinf"])
     def test_missing_header_and_dangling_extinf(self):

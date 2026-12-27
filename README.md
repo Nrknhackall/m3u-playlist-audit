@@ -2,6 +2,8 @@
 
 Inspect M3U/M3U8 header, `EXTINF` duration/title metadata, entry lines, and dangling metadata. An `EXTINF` record that is replaced by another `EXTINF` before an entry is reported as missing its entry. With `--check-paths`, relative local entries are checked against the playlist's directory; URLs are not fetched. No media is opened or played.
 
+Non-numeric and non-finite `EXTINF` durations are reported as invalid and emitted as `null`, keeping the JSON report standards-compliant.
+
 ```powershell
 python m3u_playlist_audit.py list.m3u8 --check-paths
 ```

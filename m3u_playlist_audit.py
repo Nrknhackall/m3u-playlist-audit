@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -20,8 +21,13 @@ def parse(text: str, playlist: Path | None = None, check_paths: bool = False) ->
                 issues.append({"kind": "extinf-without-entry", "line": pending["extinfLine"]})
             spec = line[len("#EXTINF:"):]
             duration_text, comma, title = spec.partition(",")
-            try: duration = float(duration_text.strip())
-            except ValueError: duration = None
+            try:
+                duration = float(duration_text.strip())
+                if not math.isfinite(duration):
+                    raise ValueError
+            except ValueError:
+                duration = None
+                issues.append({"kind": "invalid-extinf-duration", "line": line_no})
             pending = {"durationSeconds": duration, "title": title.strip() if comma else "", "extinfLine": line_no}
         elif line.startswith("#"):
             continue
