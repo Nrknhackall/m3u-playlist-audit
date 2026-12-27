@@ -16,6 +16,8 @@ def parse(text: str, playlist: Path | None = None, check_paths: bool = False) ->
         if not line: continue
         if line == "#EXTM3U": saw_header = True; continue
         if line.startswith("#EXTINF:"):
+            if pending is not None:
+                issues.append({"kind": "extinf-without-entry", "line": pending["extinfLine"]})
             spec = line[len("#EXTINF:"):]
             duration_text, comma, title = spec.partition(",")
             try: duration = float(duration_text.strip())
