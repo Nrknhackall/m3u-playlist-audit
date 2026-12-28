@@ -33,5 +33,10 @@ class PlaylistTests(unittest.TestCase):
     def test_remote_url_not_checked_as_file(self):
         result = parse("#EXTM3U\nhttps://example.test/song", Path("list.m3u"), True)
         self.assertEqual(result["issueCount"], 0)
+        self.assertNotIn("exists", result["entries"][0])
+
+    def test_windows_drive_path_is_checked_as_local(self):
+        result = parse("#EXTM3U\nC:\\Media\\song.mp3", Path("list.m3u"), True)
+        self.assertIn("exists", result["entries"][0])
 
 if __name__ == "__main__": unittest.main()
