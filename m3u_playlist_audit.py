@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 _WINDOWS_DRIVE_PATH = re.compile(r"^[A-Za-z]:[\\/]")
+_EXTINF_DECIMAL = re.compile(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
 
 def _is_url(value: str) -> bool:
     return bool(urlparse(value).scheme) and not _WINDOWS_DRIVE_PATH.match(value)
@@ -18,6 +19,7 @@ def parse(text: str, playlist: Path | None = None, check_paths: bool = False) ->
     issues = []
     pending: dict[str, object] | None = None
     saw_header = False
+    is_hls = any(line.strip().startswith("#EXT-X-") for line in text.splitlines())
     for line_no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip().lstrip("\ufeff")
         if not line: continue
@@ -27,12 +29,18 @@ def parse(text: str, playlist: Path | None = None, check_paths: bool = False) ->
                 issues.append({"kind": "extinf-without-entry", "line": pending["extinfLine"]})
             spec = line[len("#EXTINF:"):]
             duration_text, comma, title = spec.partition(",")
-            try:
-                duration = float(duration_text.strip())
-                if not math.isfinite(duration):
-                    raise ValueError
-            except ValueError:
-                duration = None
+            duration_value = duration_text.strip()
+            is_decimal = _EXTINF_DECIMAL.fullmatch(duration_value) is not None
+            is_legacy_unknown = duration_value == "-1" and not is_hls
+            duration = None
+            if is_decimal or is_legacy_unknown:
+                try:
+                    candidate = float(duration_value)
+                except ValueError:
+                    candidate = math.inf
+                if math.isfinite(candidate):
+                    duration = candidate
+            if duration is None:
                 issues.append({"kind": "invalid-extinf-duration", "line": line_no})
             pending = {"durationSeconds": duration, "title": title.strip() if comma else "", "extinfLine": line_no}
         elif line.startswith("#"):

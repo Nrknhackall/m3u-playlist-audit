@@ -14,6 +14,24 @@ class PlaylistTests(unittest.TestCase):
         self.assertEqual([item["durationSeconds"] for item in result["entries"]], [None, None])
         self.assertEqual([issue["kind"] for issue in result["issues"]], ["invalid-extinf-duration", "invalid-extinf-duration"])
         json.dumps(result, allow_nan=False)
+
+    def test_hls_duration_uses_ascii_non_negative_decimal_syntax(self):
+        invalid = ("1e3", "1_000", "１２", "+5", "-2", "-1")
+        for value in invalid:
+            with self.subTest(value=value):
+                result = parse(f"#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:{value},Title\nsegment.ts")
+                self.assertIsNone(result["entries"][0]["durationSeconds"])
+                self.assertEqual(result["issues"], [{"kind": "invalid-extinf-duration", "line": 3}])
+
+    def test_hls_integer_and_decimal_durations_remain_valid(self):
+        result = parse("#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:12,Whole\na.ts\n#EXTINF:0.5,Fraction\nb.ts")
+        self.assertEqual([item["durationSeconds"] for item in result["entries"]], [12.0, 0.5])
+        self.assertEqual(result["issues"], [])
+
+    def test_legacy_unknown_duration_is_kept_for_non_hls_m3u(self):
+        result = parse("#EXTM3U\n#EXTINF:-1,Live stream\nhttps://example.test/live")
+        self.assertEqual(result["entries"][0]["durationSeconds"], -1.0)
+        self.assertEqual(result["issues"], [])
     def test_entry_without_extinf(self):
         self.assertFalse(parse("#EXTM3U\nsong.mp3")["entries"][0]["hasExtinf"])
     def test_missing_header_and_dangling_extinf(self):
