@@ -1,6 +1,6 @@
 # M3U Playlist Audit
 
-Inspect M3U/M3U8 header, `EXTINF` duration/title metadata, entry lines, and dangling metadata. An `EXTINF` record that is replaced by another `EXTINF` before an entry is reported as missing its entry. With `--check-paths`, relative local entries are checked against the playlist's directory; URLs are not fetched. No media is opened or played.
+Inspect M3U/M3U8 header, `EXTINF` duration/title metadata, entry lines, and dangling metadata. An `EXTINF` record that is replaced by another `EXTINF` before an entry is reported as missing its entry. With `--check-paths`, relative local entries are checked against the playlist's directory and Windows drive paths are checked as local files; URLs are not fetched. No media is opened or played.
 
 Non-numeric and non-finite `EXTINF` durations are reported as invalid and emitted as `null`, keeping the JSON report standards-compliant.
 

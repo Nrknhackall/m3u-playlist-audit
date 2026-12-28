@@ -3,9 +3,15 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
+
+_WINDOWS_DRIVE_PATH = re.compile(r"^[A-Za-z]:[\\/]")
+
+def _is_url(value: str) -> bool:
+    return bool(urlparse(value).scheme) and not _WINDOWS_DRIVE_PATH.match(value)
 
 def parse(text: str, playlist: Path | None = None, check_paths: bool = False) -> dict[str, object]:
     entries = []
@@ -34,7 +40,7 @@ def parse(text: str, playlist: Path | None = None, check_paths: bool = False) ->
         else:
             item = {"path": line, **(pending or {})}
             item["line"] = line_no
-            if check_paths and playlist is not None and not urlparse(line).scheme:
+            if check_paths and playlist is not None and not _is_url(line):
                 item["exists"] = (playlist.parent / line).is_file()
                 if not item["exists"]: issues.append({"kind": "missing-path", "line": line_no, "path": line})
             if pending is None: item["hasExtinf"] = False
